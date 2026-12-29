@@ -16,7 +16,7 @@ import type {
   ThemeMode,
 } from '../types/mondolnet';
 
-const STORAGE_KEY = 'mondolnet_demo_state_v1';
+const STORAGE_KEY = 'mondolnet_demo_state_v2';
 
 export interface OwnerEntryPayload {
   bucket: LedgerBucket;
@@ -66,28 +66,31 @@ function buildDeterministicReply(state: AppState, query: string): { en: string; 
   if (state.aiMode === 'zero_token') {
     return {
       en: `${t('chat.zeroTokenFallback', 'en')} Live counts: ${pendingCount} pending approvals, ${dueToday} due today, ${highLaser} high-laser & ${offlineOnus} offline ONUs.`,
-      bn: `${t('chat.zeroTokenFallback', 'bn')} বর্তমান অবস্থা: ${pendingCount}টি অপেক্ষমাণ অনুমোদন, আজ মেয়াদ শেষ ${dueToday} জন, ${highLaser}টি হাই-লেজার ও ${offlineOnus}টি অফলাইন ONU।`,
+      bn: `${t('chat.zeroTokenFallback', 'bn')} বর্তমান অবস্থা: ${pendingCount}টি অপেক্ষমাণ, আজ মেয়াদ শেষ ${dueToday} জন, ${highLaser}টি হাই-লেজার ও ${offlineOnus}টি বন্ধ।`,
     };
   }
 
   const lower = query.toLowerCase();
-  if (lower.includes('olt') || lower.includes('laser') || lower.includes('onu')) {
+  if (lower.includes('olt') || lower.includes('laser') || lower.includes('onu') || lower.includes('লেজার')) {
     return {
       en: `OLT Watcher (Read-Only, FD1304E-B1 Warranty Wall active): ${highLaser} ONUs have high laser loss and ${offlineOnus} are offline. Dispatch Rafiq for physical splice check.`,
-      bn: `ওএলটি ওয়াচার (রিড-অনলি, FD1304E-B1 ওয়ারেন্টি ওয়াল চালু): ${highLaser}টি ONU-তে হাই লেজার লস এবং ${offlineOnus}টি অফলাইন। ফিজিক্যাল স্প্লাইস চেকের জন্য রফিককে পাঠান।`,
+      bn: `ওএলটি অবস্থা (শুধু দেখা যাবে): ${highLaser}টি লাইনে লেজার হাই এবং ${offlineOnus}টি বন্ধ। রফিককে তার পরীক্ষা করতে পাঠান।`,
     };
   }
 
   return {
     en: `Head Agent Summary: ${pendingCount} items awaiting Admin approval, ${dueToday} subscribers expiring today, and ${highLaser + offlineOnus} optical alerts active.`,
-    bn: `হেড এজেন্ট সারাংশ: ${pendingCount}টি আইটেম অ্যাডমিনের অনুমোদনের অপেক্ষায়, আজ ${dueToday} জন গ্রাহকের মেয়াদ শেষ হচ্ছে এবং ${highLaser + offlineOnus}টি অপটিক্যাল অ্যালার্ট সক্রিয়।`,
+    bn: `সারাংশ: ${pendingCount}টি হিসাব নাবিলের দেখার অপেক্ষায়, আজ ${dueToday} জন গ্রাহকের মেয়াদ শেষ এবং ${highLaser + offlineOnus}টি লাইনে সমস্যা আছে।`,
   };
 }
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
-    case 'SET_ROLE':
-      return { ...state, role: action.role };
+    case 'SET_ROLE': {
+      // Smart Role Auto-Defaults: Owner & Field -> Bengali (+ Light when theme === 'auto'); Admin -> English (+ Dark when theme === 'auto')
+      const nextLang: Lang = action.role === 'admin' ? 'en' : 'bn';
+      return { ...state, role: action.role, lang: nextLang };
+    }
 
     case 'SET_LANG':
       return { ...state, lang: action.lang };
@@ -108,16 +111,18 @@ function reducer(state: AppState, action: Action): AppState {
       const { bucket, entryType, amountBdt, category, note, noteBn } = action.payload;
       if (amountBdt <= 0 || !note.trim()) return state;
 
-      // Admin Approval Gate: Owner entry creates a pending ApprovalItem and does NOT mutate live approved ledger until approved.
+      // Admin Approval Gate: Owner entry creates a pending ApprovalItem and does NOT mutate approved totals until Admin approves.
       const approvalId = makeId('APR');
+      const cleanNote = note.trim();
+      const cleanNoteBn = noteBn?.trim() || cleanNote;
       const newApproval: ApprovalItem = {
         id: approvalId,
         createdAt: nowFullStamp(),
         kind: 'owner_voice_log',
-        title: `Owner Entry (${bucket === 'business' ? 'Business' : 'Personal'}): ${category}`,
-        titleBn: `মালিকের এন্ট্রি (${bucket === 'business' ? 'ব্যবসা' : 'ব্যক্তিগত'}): ${category}`,
-        summary: `${ROLE_PERSONAS.owner.name} logged ${amountBdt.toLocaleString('en-US')} BDT (${entryType}) — ${note.trim()}`,
-        summaryBn: `${ROLE_PERSONAS.owner.nameBn} ${amountBdt.toLocaleString('en-US')} টাকা (${entryType === 'income' ? 'আয়' : 'ব্যয়'}) দিয়েছেন — ${noteBn?.trim() || note.trim()}`,
+        title: `${cleanNote}`,
+        titleBn: `${cleanNoteBn}`,
+        summary: `${ROLE_PERSONAS.owner.name} logged ${amountBdt.toLocaleString('en-US')} BDT (${bucket} ${entryType}) — ${cleanNote}`,
+        summaryBn: `${ROLE_PERSONAS.owner.nameBn} ${amountBdt.toLocaleString('en-US')} টাকা (${bucket === 'business' ? 'ব্যবসা' : 'বাসা'}) — ${cleanNoteBn}`,
         submittedByRole: 'owner',
         submittedByName: ROLE_PERSONAS.owner.name,
         module: 'ledger',
@@ -132,8 +137,8 @@ function reducer(state: AppState, action: Action): AppState {
         timestamp: nowFullStamp(),
         skill: 'Ledger Auditor',
         module: 'ledger',
-        summary: `Queued Owner ${bucket} entry (${amountBdt} BDT) in Admin Approval Inbox.`,
-        summaryBn: `মালিকের ${bucket === 'business' ? 'ব্যবসায়িক' : 'ব্যক্তিগত'} হিসাব (${amountBdt} টাকা) অ্যাডমিন ইনবক্সে পাঠানো হয়েছে।`,
+        summary: `Queued Owner ${bucket} ${entryType} (${amountBdt.toLocaleString('en-US')} BDT — ${category}) for Admin approval.`,
+        summaryBn: `করিমের ${bucket === 'business' ? 'ব্যবসা' : 'বাসা'} হিসাব (${amountBdt} টাকা) নাবিলের কাছে পাঠানো হয়েছে।`,
         mode: state.aiMode,
         status: 'pending_approval',
       };
@@ -149,7 +154,6 @@ function reducer(state: AppState, action: Action): AppState {
       const customer = state.customers.find((c) => c.id === action.customerId);
       if (!customer) return state;
 
-      // Prevent duplicate pending renewal for the same customer
       const alreadyPending = state.approvals.some(
         (a) => a.kind === 'field_renewal' && a.customerId === customer.id && a.status === 'pending'
       );
@@ -161,10 +165,10 @@ function reducer(state: AppState, action: Action): AppState {
         id: approvalId,
         createdAt: nowFullStamp(),
         kind: 'field_renewal',
-        title: `Field Renewal Request — ${customer.name}`,
-        titleBn: `ফিল্ড নবায়ন অনুরোধ — ${customer.name}`,
+        title: `Renewal — ${customer.name}`,
+        titleBn: `বিল আদায় — ${customer.name}`,
         summary: `${ROLE_PERSONAS.field.name} collected ${amount} BDT in ${customer.village} for ${customer.pppoeId} (${customer.plan}).`,
-        summaryBn: `${ROLE_PERSONAS.field.nameBn} ${customer.village} থেকে ${customer.pppoeId} (${customer.plan})-এর ${amount} টাকা সংগ্রহ করেছেন।`,
+        summaryBn: `${ROLE_PERSONAS.field.nameBn} ${customer.village} থেকে ${amount} টাকা আদায় করেছেন।`,
         submittedByRole: 'field',
         submittedByName: ROLE_PERSONAS.field.name,
         module: 'billing',
@@ -182,7 +186,7 @@ function reducer(state: AppState, action: Action): AppState {
         skill: 'Billing Clerk',
         module: 'billing',
         summary: `Queued field renewal for ${customer.name} (${amount} BDT) for Admin approval.`,
-        summaryBn: `${customer.name}-এর ফিল্ড নবায়ন (${amount} টাকা) অ্যাডমিনের অনুমোদনের জন্য পাঠানো হয়েছে।`,
+        summaryBn: `${customer.name}-এর বিল আদায় (${amount} টাকা) নাবিলের অনুমোদনের জন্য পাঠানো হয়েছে।`,
         mode: state.aiMode,
         status: 'pending_approval',
       };
@@ -227,8 +231,8 @@ function reducer(state: AppState, action: Action): AppState {
             type: item.entryType ?? 'income',
             category: item.kind === 'field_renewal' ? 'Broadband Renewal' : 'Owner Entry',
             amountBdt: item.amountBdt,
-            note: item.summary,
-            noteBn: item.summaryBn,
+            note: item.title,
+            noteBn: item.titleBn,
             status: 'approved',
             source: item.kind === 'field_renewal' ? 'field_collection' : 'voice_log',
             approvalId: item.id,
@@ -269,7 +273,7 @@ function reducer(state: AppState, action: Action): AppState {
         skill: skillByModule[item.module],
         module: item.module,
         summary: `Admin ${ROLE_PERSONAS.admin.name} ${action.decision} "${item.title}".`,
-        summaryBn: `অ্যাডমিন ${ROLE_PERSONAS.admin.nameBn} "${item.titleBn}" ${
+        summaryBn: `${ROLE_PERSONAS.admin.nameBn} "${item.titleBn}" ${
           action.decision === 'approved' ? 'অনুমোদন' : 'বাতিল'
         } করেছেন।`,
         mode: state.aiMode,
@@ -368,7 +372,7 @@ const AppStoreContext = createContext<AppStoreValue | null>(null);
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, loadInitialState);
 
-  // Auto theme maps Admin NOC -> dark, Owner & Field Tech -> daylight light
+  // Auto theme maps Admin NOC -> Linear dark, Owner & Field Tech -> Wise daylight light
   const resolvedTheme: 'light' | 'dark' =
     state.theme === 'auto' ? (state.role === 'admin' ? 'dark' : 'light') : state.theme;
 
@@ -383,7 +387,13 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedTheme === 'dark');
+    root.style.colorScheme = resolvedTheme;
     root.lang = state.lang;
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#010102' : '#e8ebe6');
+    }
   }, [resolvedTheme, state.lang]);
 
   const value: AppStoreValue = {

@@ -1,340 +1,149 @@
 import { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Lock,
-  Radio,
-  WifiOff,
-  CheckCircle2,
-  MapPin,
-} from 'lucide-react';
-import { t } from '../../i18n/translations';
-import type { Lang, OltOnu, OnuStatus } from '../../types/mondolnet';
+import { Lock } from 'lucide-react';
+import { SYNTHETIC_VILLAGES } from '../../data/syntheticSeed';
+import { formatPonOnu, formatVillage, toBnDigits } from '../../i18n/translations';
+import { useAppStore } from '../../store/AppStore';
+import type { OnuStatus } from '../../types/mondolnet';
 
 type StatusFilter = 'all' | OnuStatus;
 
-interface FieldOltTabProps {
-  lang: Lang;
-  onus: OltOnu[];
-}
-
-function getSignalIndicator(status: OnuStatus, dbm: number): {
-  barWidth: string;
-  barColor: string;
-  textColor: string;
-  badgeStyle: string;
-} {
-  if (status === 'offline' || dbm <= -35) {
-    return {
-      barWidth: 'w-2',
-      barColor: 'bg-[var(--mn-danger)]',
-      textColor: 'text-red-700 dark:text-red-300',
-      badgeStyle:
-        'border-red-300 bg-red-50 text-red-800 dark:border-red-800/70 dark:bg-red-950/60 dark:text-red-200',
-    };
-  }
-  if (status === 'laser_high' || dbm <= -27) {
-    return {
-      barWidth: 'w-8',
-      barColor: 'bg-[var(--mn-warning)]',
-      textColor: 'text-orange-700 dark:text-orange-300',
-      badgeStyle:
-        'border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-800/70 dark:bg-orange-950/60 dark:text-orange-200',
-    };
-  }
-  return {
-    barWidth: 'w-14',
-    barColor: 'bg-[var(--mn-accent)]',
-    textColor: 'text-emerald-700 dark:text-emerald-300',
-    badgeStyle:
-      'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-200',
-  };
-}
-
-export function FieldOltTab({ lang, onus }: FieldOltTabProps) {
-  const isBn = lang === 'bn';
+export function FieldOltTab() {
+  const { state } = useAppStore();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [villageFilter, setVillageFilter] = useState<string>('all');
+  const [village, setVillage] = useState<string>('all');
 
-  const villages = useMemo(() => {
-    const set = new Set<string>();
-    for (const o of onus) set.add(o.village);
-    return Array.from(set);
-  }, [onus]);
+  const isBn = state.lang === 'bn';
 
-  const stats = useMemo(() => {
+  const counts = useMemo(() => {
     let online = 0;
-    let laserHigh = 0;
+    let high = 0;
     let offline = 0;
-    for (const o of onus) {
+    for (const o of state.onus) {
       if (o.status === 'online') online += 1;
-      else if (o.status === 'laser_high') laserHigh += 1;
+      else if (o.status === 'laser_high') high += 1;
       else offline += 1;
     }
-    return { total: onus.length, online, laserHigh, offline };
-  }, [onus]);
+    return { all: state.onus.length, online, laser_high: high, offline };
+  }, [state.onus]);
 
   const filteredOnus = useMemo(() => {
-    return onus.filter((o) => {
+    return state.onus.filter((o) => {
       if (statusFilter !== 'all' && o.status !== statusFilter) return false;
-      if (villageFilter !== 'all' && o.village !== villageFilter) return false;
+      if (village !== 'all' && o.village !== village) return false;
       return true;
     });
-  }, [onus, statusFilter, villageFilter]);
+  }, [state.onus, statusFilter, village]);
 
-  const statusLabel = (status: OnuStatus): string => {
-    if (status === 'online') return isBn ? 'অনলাইন' : 'Online';
-    if (status === 'laser_high') return isBn ? 'লেজার হাই' : 'Laser High';
-    return isBn ? 'অফলাইন' : 'Offline';
-  };
+  const pills: Array<{ id: StatusFilter; labelBn: string; labelEn: string; count: number }> = [
+    { id: 'all', labelBn: 'সব', labelEn: 'All', count: counts.all },
+    { id: 'online', labelBn: 'চালু', labelEn: 'On', count: counts.online },
+    { id: 'laser_high', labelBn: 'হাই', labelEn: 'High', count: counts.laser_high },
+    { id: 'offline', labelBn: 'বন্ধ', labelEn: 'Off', count: counts.offline },
+  ];
 
   return (
-    <div className="space-y-4">
-      {/* Strictly Read-Only Hardware Boundary Banner */}
-      <div
-        role="status"
-        className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
-      >
-        <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
-        <div className="min-w-0">
-          <p className="font-bold">
-            {isBn
-              ? 'রিড-অনলি টেলিমেট্রি · হার্ডওয়্যার রাইট লক করা'
-              : 'Read-Only Telemetry · Hardware Write Locked'}
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
-            {t('field.readOnlyBanner', lang)}
-          </p>
-        </div>
-      </div>
-
-      {/* Optical Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-[var(--mn-border)] bg-[var(--mn-surface)] p-3.5">
-          <p className="text-xs font-medium text-[var(--mn-fg-muted)]">
-            {isBn ? 'মোট ONU' : 'Total ONUs'}
-          </p>
-          <p className="font-mono-tabular mt-1 text-2xl font-bold text-[var(--mn-fg)]">
-            {stats.total}
-          </p>
-          <p className="font-mono-tabular text-xs text-[var(--mn-fg-muted)]">FD1304E-B1</p>
-        </div>
-
-        <div className="rounded-xl border border-emerald-200 bg-[var(--mn-surface)] p-3.5 dark:border-emerald-800/60">
-          <div className="flex items-center justify-between text-xs font-medium text-emerald-800 dark:text-emerald-300">
-            <span>{isBn ? 'অনলাইন' : 'Online'}</span>
-            <CheckCircle2 className="h-4 w-4" />
-          </div>
-          <p className="font-mono-tabular mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-            {stats.online}
-          </p>
-          <p className="text-xs text-[var(--mn-fg-muted)]">
-            {isBn ? 'স্বাভাবিক সিগন্যাল' : 'Healthy Rx'}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-orange-300 bg-[var(--mn-surface)] p-3.5 dark:border-orange-700/60">
-          <div className="flex items-center justify-between text-xs font-medium text-orange-800 dark:text-orange-300">
-            <span>{isBn ? 'লেজার হাই' : 'Laser High'}</span>
-            <AlertTriangle className="h-4 w-4" />
-          </div>
-          <p className="font-mono-tabular mt-1 text-2xl font-bold text-[var(--mn-warning)]">
-            {stats.laserHigh}
-          </p>
-          <p className="text-xs text-[var(--mn-fg-muted)]">
-            {isBn ? 'স্প্লাইস চেক করুন' : 'Check fiber splice'}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-red-200 bg-[var(--mn-surface)] p-3.5 dark:border-red-800/60">
-          <div className="flex items-center justify-between text-xs font-medium text-red-800 dark:text-red-300">
-            <span>{isBn ? 'অফলাইন' : 'Offline'}</span>
-            <WifiOff className="h-4 w-4" />
-          </div>
-          <p className="font-mono-tabular mt-1 text-2xl font-bold text-[var(--mn-danger)]">
-            {stats.offline}
-          </p>
-          <p className="text-xs text-[var(--mn-fg-muted)]">
-            {isBn ? 'সিগন্যাল বিচ্ছিন্ন (LOS)' : 'Loss of signal'}
-          </p>
-        </div>
-      </div>
-
-      {/* Status & Village Filter Chips */}
-      <div className="space-y-2.5">
-        <div
-          role="group"
-          aria-label={isBn ? 'স্ট্যাটাস ফিল্টার' : 'Filter by optical status'}
-          className="flex flex-wrap gap-2"
-        >
-          {(
-            [
-              { id: 'all', labelEn: 'All Status', labelBn: 'সব স্ট্যাটাস', count: stats.total },
-              { id: 'laser_high', labelEn: 'Laser High', labelBn: 'লেজার হাই', count: stats.laserHigh },
-              { id: 'offline', labelEn: 'Offline', labelBn: 'অফলাইন', count: stats.offline },
-              { id: 'online', labelEn: 'Online', labelBn: 'অনলাইন', count: stats.online },
-            ] as const
-          ).map((chip) => {
-            const active = statusFilter === chip.id;
+    <section aria-label={isBn ? 'OLT লেজার তালিকা' : 'OLT optical list'} className="space-y-3">
+      {/* ONE single slim top strip: interactive count pills + compact village selector + quiet lock badge */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          {pills.map((p) => {
+            const active = statusFilter === p.id;
+            const num = isBn ? toBnDigits(p.count) : String(p.count);
             return (
               <button
-                key={chip.id}
+                key={p.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setStatusFilter(chip.id)}
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mn-primary)] ${
+                onClick={() => setStatusFilter(p.id)}
+                className={`min-h-8 rounded-full px-2.5 text-xs font-semibold transition-colors duration-150 ${
                   active
-                    ? 'border-[var(--mn-primary)] bg-[var(--mn-primary)] text-white'
-                    : 'border-[var(--mn-border)] bg-[var(--mn-surface)] text-[var(--mn-fg)] hover:bg-[var(--mn-muted)]'
+                    ? 'bg-[#163300] text-[#9fe870] dark:bg-[#5e6ad2] dark:text-white'
+                    : 'border border-[#d5d9d2] bg-[#ffffff] text-[#454745] hover:text-[#0e0f0c] dark:border-[#23252a] dark:bg-[#0f1011] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
                 }`}
               >
-                <span>{isBn ? chip.labelBn : chip.labelEn}</span>
-                <span
-                  className={`font-mono-tabular rounded-full px-2 py-0.5 text-xs font-bold ${
-                    active
-                      ? 'bg-white/20 text-white'
-                      : 'bg-[var(--mn-muted)] text-[var(--mn-fg-muted)]'
-                  }`}
-                >
-                  {chip.count}
-                </span>
+                {isBn ? `${p.labelBn} ${num}` : `${p.labelEn} ${num}`}
               </button>
             );
           })}
         </div>
 
-        <div
-          role="group"
-          aria-label={isBn ? 'গ্রাম অনুযায়ী ফিল্টার' : 'Filter by village'}
-          className="flex gap-2 overflow-x-auto pb-1"
-        >
-          <button
-            type="button"
-            aria-pressed={villageFilter === 'all'}
-            onClick={() => setVillageFilter('all')}
-            className={`min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-              villageFilter === 'all'
-                ? 'border-[var(--mn-secondary)] bg-[var(--mn-secondary)] text-white'
-                : 'border-[var(--mn-border)] bg-[var(--mn-surface)] text-[var(--mn-fg)] hover:bg-[var(--mn-muted)]'
-            }`}
+        <div className="flex items-center gap-1.5">
+          <select
+            aria-label={isBn ? 'এলাকা বাছাই' : 'Filter by area'}
+            value={village}
+            onChange={(e) => setVillage(e.target.value)}
+            className="min-h-8 rounded-full border border-[#d5d9d2] bg-[#ffffff] px-2.5 text-xs font-medium text-[#0e0f0c] dark:border-[#23252a] dark:bg-[#0f1011] dark:text-[#f7f8f8]"
           >
-            {isBn ? 'সব এলাকা' : 'All Villages'}
-          </button>
-          {villages.map((village) => {
-            const active = villageFilter === village;
-            return (
-              <button
-                key={village}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setVillageFilter(village)}
-                className={`min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'border-[var(--mn-secondary)] bg-[var(--mn-secondary)] text-white'
-                    : 'border-[var(--mn-border)] bg-[var(--mn-surface)] text-[var(--mn-fg)] hover:bg-[var(--mn-muted)]'
-                }`}
+            <option value="all" className="bg-[#ffffff] text-[#0e0f0c] dark:bg-[#0f1011] dark:text-[#f7f8f8]">
+              {isBn ? 'সব এলাকা' : 'All areas'}
+            </option>
+            {SYNTHETIC_VILLAGES.map((v) => (
+              <option
+                key={v}
+                value={v}
+                className="bg-[#ffffff] text-[#0e0f0c] dark:bg-[#0f1011] dark:text-[#f7f8f8]"
               >
-                {village}
-              </button>
-            );
-          })}
+                {formatVillage(v, state.lang)}
+              </option>
+            ))}
+          </select>
+
+          <span className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#f4f6f2] px-2.5 text-[11px] font-medium text-[#454745] dark:bg-[#141516] dark:text-[#8a8f98]">
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            <span>{isBn ? 'শুধু দেখা যাবে' : 'Read-only'}</span>
+          </span>
         </div>
       </div>
 
-      {/* C-Data CMS-Inspired Read-Only ONU List (Strictly Zero Write Controls) */}
-      <section
-        aria-label={isBn ? 'ওএলটি অপটিক্যাল তালিকা' : 'OLT Optical Telemetry List'}
-        className="overflow-hidden rounded-2xl border border-[var(--mn-border)] bg-[var(--mn-surface)] shadow-sm"
-      >
-        {/* Desktop Column Header */}
-        <div className="hidden grid-cols-12 gap-3 border-b border-[var(--mn-border)] bg-[var(--mn-bg)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--mn-fg-muted)] md:grid">
-          <div className="col-span-2">{isBn ? 'পোর্ট / ONU' : 'PON / ONU'}</div>
-          <div className="col-span-4">{isBn ? 'গ্রাহক ও এলাকা' : 'Subscriber & Village'}</div>
-          <div className="col-span-3">{isBn ? 'অপটিক্যাল Rx (dBm)' : 'Optical Rx (dBm)'}</div>
-          <div className="col-span-3 text-right">{isBn ? 'অবস্থা (রিড-অনলি)' : 'Status (Read-Only)'}</div>
-        </div>
-
+      {/* Dense 1-row ONU list immediately above the fold */}
+      <div className="overflow-hidden rounded-[20px] border border-[#d5d9d2] bg-[#ffffff] divide-y divide-[#ecefe9] dark:border-[#23252a] dark:bg-[#0f1011] dark:divide-[#23252a]">
         {filteredOnus.length === 0 ? (
-          <div className="p-6 text-center text-sm text-[var(--mn-fg-muted)]">
-            {isBn
-              ? 'এই ফিল্টারে কোনো ONU পাওয়া যায়নি।'
-              : 'No ONUs match the selected optical or village filter.'}
-          </div>
+          <p className="px-4 py-8 text-center text-sm text-[#5d605c] dark:text-[#8a8f98]">
+            {isBn ? 'কোনো ONU পাওয়া যায়নি' : 'No matching ONUs'}
+          </p>
         ) : (
-          <ul className="divide-y divide-[var(--mn-border)]">
-            {filteredOnus.map((onu) => {
-              const signal = getSignalIndicator(onu.status, onu.opticalRxDbm);
-              return (
-                <li
-                  key={onu.id}
-                  className="grid grid-cols-1 gap-2.5 px-4 py-3.5 md:grid-cols-12 md:items-center md:gap-3 md:px-5"
-                >
-                  {/* PON Port & ONU ID */}
-                  <div className="flex items-center justify-between md:col-span-2 md:block">
-                    <div className="flex items-center gap-2 md:block">
-                      <span className="font-mono-tabular inline-flex items-center gap-1 text-sm font-bold text-[var(--mn-fg)]">
-                        <Radio className="h-3.5 w-3.5 text-[var(--mn-primary)] md:hidden" />
-                        {onu.ponPort}
-                      </span>
-                      <span className="font-mono-tabular text-xs text-[var(--mn-fg-muted)] md:block">
-                        {onu.onuId}
-                      </span>
-                    </div>
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold md:hidden ${signal.badgeStyle}`}
-                    >
-                      {statusLabel(onu.status)}
-                    </span>
-                  </div>
+          filteredOnus.map((onu) => {
+            const isOffline = onu.status === 'offline';
+            const isHigh = onu.status === 'laser_high';
+            const rxPillClass = isOffline
+              ? 'bg-[#fee2e2] text-[#a72027] dark:bg-[#2a1215] dark:text-[#f87171]'
+              : isHigh
+              ? 'bg-[#fef3c7] text-[#4a3b1c] dark:bg-[#2a2110] dark:text-[#fde68a]'
+              : 'bg-[#e2f6d5] text-[#054d28] dark:bg-[#13261a] dark:text-[#4ade80]';
 
-                  {/* Customer & Village */}
-                  <div className="min-w-0 md:col-span-4">
-                    <p className="truncate text-sm font-semibold text-[var(--mn-fg)]">
+            return (
+              <div
+                key={onu.id}
+                className="flex items-center justify-between gap-2.5 px-3.5 py-2.5"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span
+                    translate="no"
+                    className="font-mono-tabular shrink-0 rounded-lg bg-[#f4f6f2] px-2 py-1 text-xs font-semibold text-[#0e0f0c] dark:bg-[#18191a] dark:text-[#d0d6e0]"
+                  >
+                    {formatPonOnu(onu.ponPort, onu.onuId)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#0e0f0c] dark:text-[#f7f8f8]">
                       {onu.customerName}
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--mn-fg-muted)]">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        {onu.village}
-                      </span>
-                      <span className="font-mono-tabular">· {onu.serial}</span>
+                    <p className="truncate text-xs text-[#5d605c] dark:text-[#8a8f98]">
+                      {formatVillage(onu.village, state.lang)}
                     </p>
                   </div>
+                </div>
 
-                  {/* Optical Rx Power + Signal Indicator */}
-                  <div className="flex items-center justify-between gap-3 md:col-span-3 md:justify-start">
-                    <div className="flex items-center gap-2.5">
-                      <span className={`font-mono-tabular text-base font-bold ${signal.textColor}`}>
-                        {onu.opticalRxDbm.toFixed(1)} dBm
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="h-2 w-16 overflow-hidden rounded-full bg-[var(--mn-muted)]"
-                      >
-                        <span className={`block h-full rounded-full ${signal.barWidth} ${signal.barColor}`} />
-                      </span>
-                    </div>
-                    <span className="font-mono-tabular text-xs text-[var(--mn-fg-muted)] md:hidden">
-                      {onu.lastSeen.slice(11)}
-                    </span>
-                  </div>
-
-                  {/* Status Pill & Last Seen (Desktop) */}
-                  <div className="hidden text-right md:col-span-3 md:block">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${signal.badgeStyle}`}
-                    >
-                      {statusLabel(onu.status)}
-                    </span>
-                    <p className="font-mono-tabular mt-1 text-xs text-[var(--mn-fg-muted)]">
-                      {onu.lastSeen}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                <span
+                  translate="no"
+                  className={`font-mono-tabular shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${rxPillClass}`}
+                >
+                  {isOffline ? 'LOS' : `${onu.opticalRxDbm.toFixed(1)} dBm`}
+                </span>
+              </div>
+            );
+          })
         )}
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

@@ -2,48 +2,111 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Daylight Field & Owner Light Mode (field-mobile.md) */
-  --mn-bg: #f8fafc;
-  --mn-surface: #ffffff;
-  --mn-muted: #f1f5fd;
-  --mn-fg: #0f172a;
-  --mn-fg-muted: #475569;
-  --mn-border: #e2e8f0;
-  --mn-primary: #2563eb;
-  --mn-secondary: #0891b2;
-  --mn-accent: #16a34a;
-  --mn-warning: #ea580c;
-  --mn-danger: #dc2626;
+  color-scheme: light;
 
-  --font-ui: 'Fira Sans', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif;
-  --font-field: 'Hind Siliguri', 'Fira Sans', 'Noto Sans Bengali', system-ui, sans-serif;
+  /* Wise Daylight Palette (Owner & Field Tech) */
+  --mn-bg: #e8ebe6;
+  --mn-surface: #ffffff;
+  --mn-surface-2: #f4f6f2;
+  --mn-ink: #0e0f0c;
+  --mn-ink-deep: #163300;
+  --mn-body: #454745;
+  --mn-mute: #5d605c;
+  --mn-border: #d5d9d2;
+  --mn-divider: #ecefe9;
+  --mn-primary: #9fe870;
+  --mn-on-primary: #0e0f0c;
+  --mn-primary-active: #cdffad;
+  --mn-primary-pale: #e2f6d5;
+  --mn-positive: #2ead4b;
+  --mn-positive-deep: #054d28;
+  --mn-warning-deep: #b86700;
+  --mn-warning-content: #4a3b1c;
+  --mn-negative: #d03238;
+  --mn-negative-deep: #a72027;
+  --mn-focus: #163300;
+
+  --font-ui: 'Fira Sans', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  --font-field: 'Hind Siliguri', 'Noto Sans Bengali', 'Fira Sans', system-ui, sans-serif;
   --font-mono: 'Fira Code', 'Noto Sans Bengali', 'Hind Siliguri', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .dark {
-  /* Dark NOC Operations Console (MASTER.md + admin-console.md) */
-  --mn-bg: #0f172a;
-  --mn-surface: #1b2336;
-  --mn-muted: #272f42;
-  --mn-fg: #f8fafc;
-  --mn-fg-muted: #94a3b8;
-  --mn-border: #334155;
-  --mn-primary: #3b82f6;
-  --mn-secondary: #0891b2;
-  --mn-accent: #22c55e;
-  --mn-warning: #f59e0b;
-  --mn-danger: #ef4444;
+  color-scheme: dark;
+
+  /* Linear Dark NOC Palette (Admin Console) */
+  --mn-bg: #010102;
+  --mn-surface: #0f1011;
+  --mn-surface-2: #141516;
+  --mn-surface-3: #18191a;
+  --mn-ink: #f7f8f8;
+  --mn-ink-deep: #f7f8f8;
+  --mn-body: #d0d6e0;
+  --mn-mute: #8a8f98;
+  --mn-border: #23252a;
+  --mn-divider: #23252a;
+  --mn-primary: #5e6ad2;
+  --mn-on-primary: #ffffff;
+  --mn-primary-active: #828fff;
+  --mn-primary-pale: #1b1e36;
+  --mn-positive: #27a644;
+  --mn-positive-deep: #4ade80;
+  --mn-warning-deep: #f59e0b;
+  --mn-warning-content: #fde68a;
+  --mn-negative: #ef4444;
+  --mn-negative-deep: #f87171;
+  --mn-focus: #828fff;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
 }
 
 body {
   margin: 0;
   background-color: var(--mn-bg);
-  color: var(--mn-fg);
+  color: var(--mn-ink);
   font-family: var(--font-ui);
-  transition: background-color 150ms ease, color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mn-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--mn-primary-pale);
+  color: var(--mn-ink);
 }
 
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.overscroll-contain {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,231 +1,222 @@
-import {
-  Cpu,
-  Globe,
-  Monitor,
-  Moon,
-  RotateCcw,
-  ShieldCheck,
-  Sun,
-  User,
-  Wrench,
-  WifiOff,
-} from 'lucide-react';
-import { t } from '../../i18n/translations';
+import { useEffect, useRef, useState } from 'react';
+import { MoreHorizontal, RotateCcw } from 'lucide-react';
+import { toBnDigits, t } from '../../i18n/translations';
 import { useAppStore } from '../../store/AppStore';
 import type { Role, ThemeMode } from '../../types/mondolnet';
 
-const ROLES: Array<{ id: Role; icon: typeof ShieldCheck }> = [
-  { id: 'owner', icon: User },
-  { id: 'field', icon: Wrench },
-  { id: 'admin', icon: ShieldCheck },
-];
-
-const THEME_CYCLE: ThemeMode[] = ['auto', 'light', 'dark'];
+const ROLES: Role[] = ['owner', 'field', 'admin'];
+const THEMES: ThemeMode[] = ['auto', 'light', 'dark'];
 
 export function TopCommandBar() {
-  const { state, resolvedTheme, setRole, setLang, setTheme, toggleAiMode, resetDemo } =
-    useAppStore();
-  const { lang, role, theme, aiMode } = state;
+  const { state, setRole, setLang, setTheme, toggleAiMode, resetDemo } = useAppStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const pendingApprovals = state.approvals.filter((a) => a.status === 'pending').length;
+  const pendingCount = state.approvals.filter((a) => a.status === 'pending').length;
+  const isBn = state.lang === 'bn';
 
-  const cycleTheme = () => {
-    const idx = THEME_CYCLE.indexOf(theme);
-    setTheme(THEME_CYCLE[(idx + 1) % THEME_CYCLE.length]);
-  };
-
-  const ThemeIcon = theme === 'auto' ? Monitor : theme === 'light' ? Sun : Moon;
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-150 dark:border-[#27272F] dark:bg-[#0B0B10]/95">
-      <div className="mx-auto max-w-[1440px] px-3 sm:px-6">
-        {/* Primary Row: Brand + Role Switcher + Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 py-2.5">
-          {/* Brand Monogram & Synthetic Pill */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              className="font-mono-tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/40 bg-slate-900 text-xs font-bold tracking-tight text-emerald-400 dark:border-emerald-500/30 dark:bg-[#1E1E23]"
-              aria-hidden="true"
-            >
-              MN
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
-                  {t('app.title', lang)}
-                </span>
-                <span className="hidden items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex dark:border-[#2E2E38] dark:bg-[#1E1E23] dark:text-slate-300">
-                  {lang === 'bn'
-                    ? 'ইন্টারঅ্যাক্টিভ ডেমো · ১০০% সিন্থেটিক ডেটা'
-                    : 'Interactive Demo · 100% Synthetic Data'}
-                </span>
-                <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 md:hidden dark:border-[#2E2E38] dark:bg-[#1E1E23] dark:text-slate-300">
-                  {lang === 'bn' ? 'সিন্থেটিক ডেমো' : 'Synthetic Demo'}
-                </span>
-              </div>
-              <p className="hidden truncate text-[11px] text-slate-500 sm:block dark:text-slate-400">
-                {t('app.subtitle', lang)}
-              </p>
-            </div>
-          </div>
-
-          {/* 3-Role Switcher (Desktop inline, Mobile full-width below) */}
-          <nav
-            aria-label={lang === 'bn' ? 'রোল পরিবর্তন করুন' : 'Role Switcher'}
-            className="order-3 flex w-full items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1 lg:order-2 lg:w-auto dark:border-[#27272F] dark:bg-[#14141A]"
+    <header className="sticky top-0 z-30 h-14 w-full border-b border-[#d5d9d2] bg-[#ffffff]/95 backdrop-blur-sm dark:border-[#23252a] dark:bg-[#010102]/95">
+      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-2 px-3 sm:px-6">
+        {/* Left: Crisp MN monogram + MondolNet */}
+        <div className="flex shrink-0 items-center gap-2">
+          <span
+            translate="no"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#163300] text-xs font-bold text-[#9fe870] dark:bg-[#5e6ad2] dark:text-white"
+            aria-hidden="true"
           >
-            {ROLES.map(({ id, icon: Icon }) => {
-              const active = role === id;
-              const label =
-                id === 'owner'
-                  ? lang === 'bn'
-                    ? 'মালিক (করিম)'
-                    : 'Owner · Karim'
-                  : id === 'field'
-                    ? lang === 'bn'
-                      ? 'ফিল্ড (রফিক)'
-                      : 'Field · Rafiq'
-                    : lang === 'bn'
-                      ? 'অ্যাডমিন (নাবিল)'
-                      : 'Admin · Nabil';
+            MN
+          </span>
+          <span
+            translate="no"
+            className="hidden text-[15px] font-semibold tracking-tight text-[#0e0f0c] sm:inline dark:text-[#f7f8f8]"
+          >
+            MondolNet
+          </span>
+        </div>
 
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setRole(id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:gap-1.5 sm:px-2.5 sm:text-xs lg:flex-initial ${
-                    active
-                      ? 'bg-slate-900 text-white shadow-xs dark:bg-[#262630] dark:text-slate-50 dark:ring-1 dark:ring-emerald-500/40'
-                      : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#1E1E23] dark:hover:text-slate-100'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{label}</span>
-                  {id === 'admin' && pendingApprovals > 0 && (
-                    <span
-                      className={`font-mono-tabular ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                        active
-                          ? 'bg-amber-400 text-slate-950'
-                          : 'bg-amber-500/20 text-amber-700 dark:bg-amber-500/25 dark:text-amber-300'
-                      }`}
-                      aria-label={`${pendingApprovals} pending approvals`}
-                    >
-                      {pendingApprovals}
+        {/* Center: Clean segmented 3-role switch */}
+        <nav
+          aria-label={isBn ? 'ভূমিকা পরিবর্তন' : 'Switch role'}
+          className="flex items-center rounded-full bg-[#e8ebe6] p-1 dark:bg-[#141516] dark:ring-1 dark:ring-[#23252a]"
+        >
+          {ROLES.map((role) => {
+            const active = state.role === role;
+            const label =
+              role === 'owner'
+                ? isBn
+                  ? 'মালিক'
+                  : 'Owner'
+                : role === 'field'
+                ? isBn
+                  ? 'ফিল্ড'
+                  : 'Field'
+                : 'Admin';
+            return (
+              <button
+                key={role}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setRole(role)}
+                className={`relative flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-150 sm:px-3.5 sm:text-[13px] ${
+                  active
+                    ? 'bg-[#ffffff] text-[#0e0f0c] shadow-xs dark:bg-[#23252a] dark:text-[#f7f8f8]'
+                    : 'text-[#454745] hover:text-[#0e0f0c] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
+                }`}
+              >
+                <span>{label}</span>
+                {role === 'admin' && pendingCount > 0 && (
+                  <span
+                    className={`font-mono-tabular inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-semibold ${
+                      active
+                        ? 'bg-[#163300] text-[#9fe870] dark:bg-[#5e6ad2] dark:text-white'
+                        : 'bg-[#d03238] text-white dark:bg-[#5e6ad2] dark:text-white'
+                    }`}
+                    aria-label={`${pendingCount} pending approvals`}
+                  >
+                    {isBn ? toBnDigits(pendingCount) : pendingCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Right: Quiet AI Off pill (when zero_token) + Lang toggle + Overflow menu */}
+        <div className="flex shrink-0 items-center gap-2">
+          {state.aiMode === 'zero_token' && (
+            <span className="hidden items-center rounded-full bg-[#fef3c7] px-2.5 py-1 text-xs font-medium text-[#4a3b1c] sm:inline-flex dark:bg-[#1b1e36] dark:text-[#d0d6e0]">
+              {t('mode.aiOffPill', state.lang)}
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setLang(isBn ? 'en' : 'bn')}
+            aria-label={isBn ? 'Switch to English' : 'বাংলায় দেখুন'}
+            className="flex min-h-8 items-center rounded-full border border-[#d5d9d2] bg-[#ffffff] px-2.5 text-xs font-semibold text-[#0e0f0c] transition-colors duration-150 hover:bg-[#f4f6f2] dark:border-[#23252a] dark:bg-[#0f1011] dark:text-[#d0d6e0] dark:hover:bg-[#18191a]"
+          >
+            {isBn ? 'EN' : 'বাংলা'}
+          </button>
+
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label={isBn ? 'অন্যান্য অপশন' : 'More controls'}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d5d9d2] bg-[#ffffff] text-[#0e0f0c] transition-colors duration-150 hover:bg-[#f4f6f2] dark:border-[#23252a] dark:bg-[#0f1011] dark:text-[#d0d6e0] dark:hover:bg-[#18191a]"
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="overscroll-contain absolute right-0 mt-2 w-72 rounded-2xl border border-[#d5d9d2] bg-[#ffffff] p-4 shadow-lg dark:border-[#23252a] dark:bg-[#0f1011]"
+              >
+                <div className="space-y-4">
+                  {/* Theme selector */}
+                  <div className="space-y-2">
+                    <span className="block text-xs font-medium text-[#454745] dark:text-[#8a8f98]">
+                      {isBn ? 'থিম' : 'Theme'}
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                    <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#e8ebe6] p-1 dark:bg-[#141516]">
+                      {THEMES.map((mode) => {
+                        const active = state.theme === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setTheme(mode)}
+                            className={`min-h-8 rounded-lg text-xs font-semibold transition-colors duration-150 ${
+                              active
+                                ? 'bg-[#ffffff] text-[#0e0f0c] shadow-xs dark:bg-[#23252a] dark:text-[#f7f8f8]'
+                                : 'text-[#454745] hover:text-[#0e0f0c] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
+                            }`}
+                          >
+                            {t(`theme.${mode}`, state.lang)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-          {/* Right Utility Controls */}
-          <div className="order-2 flex items-center gap-1.5 lg:order-3">
-            {/* AI Online / AI Quota = 0 Switch */}
-            <button
-              type="button"
-              onClick={() => toggleAiMode()}
-              aria-pressed={aiMode === 'zero_token'}
-              title={
-                aiMode === 'online'
-                  ? lang === 'bn'
-                    ? '০-টোকেন অফলাইন কোর পরীক্ষা করতে ক্লিক করুন'
-                    : 'Click to simulate AI Quota = 0 (90/10 Offline Core)'
-                  : lang === 'bn'
-                    ? 'এআই অনলাইন মোডে ফিরুন'
-                    : 'Return to AI Online mode'
-              }
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
-                aiMode === 'zero_token'
-                  ? 'border-amber-500/60 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/20'
-                  : 'border-emerald-500/40 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/15'
-              }`}
-            >
-              {aiMode === 'zero_token' ? (
-                <WifiOff className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Cpu className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span className="hidden sm:inline">
-                {aiMode === 'zero_token'
-                  ? lang === 'bn'
-                    ? 'AI কোটা = ০ (৯০/১০ কোর)'
-                    : 'AI Quota = 0 (90/10 Core)'
-                  : lang === 'bn'
-                    ? 'AI অনলাইন'
-                    : 'AI Online'}
-              </span>
-              <span className="font-mono-tabular sm:hidden">
-                {aiMode === 'zero_token' ? '0-Tok' : 'AI'}
-              </span>
-            </button>
+                  {/* AI Quota = 0 (90/10 Core) switch */}
+                  <div className="flex items-center justify-between gap-3 border-t border-[#ecefe9] pt-4 dark:border-[#23252a]">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#0e0f0c] dark:text-[#f7f8f8]">
+                        AI Quota = 0 (90/10 Core)
+                      </p>
+                      <p className="text-xs text-[#5d605c] dark:text-[#8a8f98]">
+                        {isBn
+                          ? 'AI ছাড়াই সব হিসাব ও অনুমোদন চলবে'
+                          : 'Zero-token deterministic fallback'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={state.aiMode === 'zero_token'}
+                      onClick={() => toggleAiMode()}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ${
+                        state.aiMode === 'zero_token'
+                          ? 'bg-[#163300] dark:bg-[#5e6ad2]'
+                          : 'bg-[#cfd4cc] dark:bg-[#23252a]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-150 ${
+                          state.aiMode === 'zero_token' ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
 
-            {/* Language Toggle */}
-            <button
-              type="button"
-              onClick={() => setLang(lang === 'en' ? 'bn' : 'en')}
-              aria-label={lang === 'en' ? 'Switch to Bengali' : 'Switch to English'}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-[#2E2E38] dark:bg-[#1E1E23] dark:text-slate-200 dark:hover:bg-[#27272F]"
-            >
-              <Globe className="h-3.5 w-3.5 shrink-0" />
-              <span>{lang === 'en' ? 'বাংলা' : 'EN'}</span>
-            </button>
+                  {/* Reset Demo */}
+                  <div className="border-t border-[#ecefe9] pt-4 dark:border-[#23252a]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetDemo();
+                        setMenuOpen(false);
+                      }}
+                      className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#d5d9d2] bg-[#f4f6f2] px-3 text-xs font-semibold text-[#0e0f0c] transition-colors duration-150 hover:bg-[#e8ebe6] dark:border-[#23252a] dark:bg-[#141516] dark:text-[#d0d6e0] dark:hover:bg-[#18191a]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t('action.resetDemo', state.lang)}</span>
+                    </button>
+                  </div>
 
-            {/* Theme Cycle Toggle */}
-            <button
-              type="button"
-              onClick={cycleTheme}
-              title={`${lang === 'bn' ? 'থিম' : 'Theme'}: ${t(`theme.${theme}`, lang)} (${resolvedTheme})`}
-              aria-label={`${lang === 'bn' ? 'থিম পরিবর্তন' : 'Cycle theme'}: ${t(`theme.${theme}`, lang)}`}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-[#2E2E38] dark:bg-[#1E1E23] dark:text-slate-200 dark:hover:bg-[#27272F]"
-            >
-              <ThemeIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden xl:inline">{t(`theme.${theme}`, lang)}</span>
-            </button>
-
-            {/* Reset Demo */}
-            <button
-              type="button"
-              onClick={resetDemo}
-              title={t('action.resetDemo', lang)}
-              aria-label={t('action.resetDemo', lang)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-[#2E2E38] dark:bg-[#1E1E23] dark:text-slate-200 dark:hover:bg-[#27272F]"
-            >
-              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden xl:inline">{t('action.resetDemo', lang)}</span>
-            </button>
+                  {/* Quiet synthetic data note */}
+                  <p className="text-center text-[11px] text-[#5d605c] dark:text-[#8a8f98]">
+                    {t('app.syntheticNote', state.lang)}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Non-blocking 90/10 Zero-Token Resilience Strip */}
-      {aiMode === 'zero_token' && (
-        <div
-          role="status"
-          className="border-t border-amber-500/30 bg-amber-50/90 px-3 py-1.5 text-xs text-amber-950 dark:border-amber-500/25 dark:bg-amber-950/35 dark:text-amber-200"
-        >
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:px-3">
-            <div className="flex items-center gap-2">
-              <span className="font-mono-tabular inline-flex items-center rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 dark:bg-amber-500/25 dark:text-amber-200">
-                $0 Token Core
-              </span>
-              <span className="font-medium">
-                {lang === 'bn'
-                  ? '৯০/১০ ডিটারমিনিস্টিক কোর সক্রিয় — ড্যাশবোর্ড, ফিল্টার, সরাসরি টিম মেসেজিং ও অ্যাডমিন অ্যাপ্রুভাল ১০০% চালু রয়েছে।'
-                  : '90/10 Deterministic Core active — dashboards, filters, direct messaging, and Admin approvals remain 100% live at $0 AI token cost.'}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => toggleAiMode('online')}
-              className="cursor-pointer text-xs font-semibold underline decoration-amber-600/50 underline-offset-2 hover:text-amber-700 dark:hover:text-amber-100"
-            >
-              {lang === 'bn' ? 'AI অনলাইন করুন' : 'Restore AI Online'}
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
