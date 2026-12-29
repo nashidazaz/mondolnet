@@ -17,7 +17,7 @@
 
   --font-ui: 'Fira Sans', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif;
   --font-field: 'Hind Siliguri', 'Fira Sans', 'Noto Sans Bengali', system-ui, sans-serif;
-  --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: 'Fira Code', 'Noto Sans Bengali', 'Hind Siliguri', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .dark {
