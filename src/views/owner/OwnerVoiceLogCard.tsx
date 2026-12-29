@@ -131,7 +131,11 @@ export function OwnerVoiceLogCard({ lang, aiMode, onSubmit }: OwnerVoiceLogCardP
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const numericAmount = Number(amountInput.replace(/,/g, '').trim());
+    const normalizedAmount = amountInput
+      .replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6))
+      .replace(/,/g, '')
+      .trim();
+    const numericAmount = Number(normalizedAmount);
     const trimmedNote = noteInput.trim();
     const nextErrors: { amount?: string; note?: string } = {};
 
