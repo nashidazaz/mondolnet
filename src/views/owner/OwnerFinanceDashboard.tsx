@@ -28,7 +28,7 @@ interface OwnerFinanceDashboardProps {
 
 function parseEntryDate(timestamp: string): Date | null {
   const datePart = timestamp.slice(0, 10);
-  const parsed = new Date(`${datePart}T00:00:00`);
+  const parsed = new Date(`${datePart}T00:00:00Z`);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
