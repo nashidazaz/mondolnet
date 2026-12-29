@@ -95,7 +95,7 @@ export function TopCommandBar() {
                   type="button"
                   onClick={() => setRole(id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 lg:flex-initial ${
+                  className={`flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:gap-1.5 sm:px-2.5 sm:text-xs lg:flex-initial ${
                     active
                       ? 'bg-slate-900 text-white shadow-xs dark:bg-[#262630] dark:text-slate-50 dark:ring-1 dark:ring-emerald-500/40'
                       : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#1E1E23] dark:hover:text-slate-100'
