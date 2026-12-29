@@ -1,117 +1,83 @@
 import type { Lang } from '../types/mondolnet';
 
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'] as const;
+
+export function toBnDigits(input: string | number): string {
+  return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+export function formatBdt(amount: number, lang: Lang): string {
+  const formatted = Math.abs(amount).toLocaleString('en-US');
+  if (lang === 'bn') {
+    return `৳${toBnDigits(formatted)}`;
+  }
+  return `৳${formatted}`;
+}
+
+export function formatSignedBdt(amount: number, type: 'income' | 'expense', lang: Lang): string {
+  const prefix = type === 'income' ? '+' : '−';
+  return `${prefix}${formatBdt(amount, lang)}`;
+}
+
+const VILLAGE_BN: Record<string, string> = {
+  'Shapla Para': 'শাপলা পাড়া',
+  'Banyan Bazar': 'বটতলা বাজার',
+  'East Bridge': 'পূর্ব ব্রিজ',
+  'Canal Road': 'খালপাড় রোড',
+  'Padma Lane': 'পদ্মা লেন',
+};
+
+export function formatVillage(village: string, lang: Lang): string {
+  if (lang === 'bn') {
+    return VILLAGE_BN[village] ?? village;
+  }
+  return village;
+}
+
+export function formatPonOnu(ponPort: string, onuId: string): string {
+  const pMatch = ponPort.match(/(\d+)$/);
+  const oMatch = onuId.match(/(\d+)$/);
+  const p = pMatch ? pMatch[1] : ponPort;
+  const o = oMatch ? oMatch[1] : onuId;
+  return `P${p}/${o}`;
+}
+
 const DICT = {
   'app.title': {
     en: 'MondolNet',
     bn: 'মন্ডলনেট',
   },
-  'app.subtitle': {
-    en: 'ISP & Fiber Operations Command Center',
-    bn: 'আইএসপি ও ফাইবার অপারেশনস কমান্ড সেন্টার',
-  },
-  'app.syntheticBadge': {
-    en: '100% Synthetic Demo',
-    bn: '১০০% সিন্থেটিক ডেমো',
+  'app.syntheticNote': {
+    en: 'Interactive Demo · 100% Synthetic Data',
+    bn: 'ইন্টারঅ্যাক্টিভ ডেমো · ১০০% সিন্থেটিক ডেটা',
   },
   'role.owner': {
-    en: 'Owner (Karim)',
-    bn: 'মালিক (করিম)',
+    en: 'Owner',
+    bn: 'মালিক',
   },
   'role.field': {
-    en: 'Field Tech (Rafiq)',
-    bn: 'ফিল্ড টেক (রফিক)',
+    en: 'Field',
+    bn: 'ফিল্ড',
   },
   'role.admin': {
-    en: 'Admin NOC (Nabil)',
-    bn: 'অ্যাডমিন এনওসি (নাবিল)',
+    en: 'Admin',
+    bn: 'অ্যাডমিন',
   },
-  'mode.online': {
-    en: 'AI Online (10% Assist)',
-    bn: 'এআই সক্রিয় (১০% সহায়তা)',
-  },
-  'mode.zeroToken': {
-    en: 'AI Quota = 0 (Offline Core)',
-    bn: 'এআই কোটা = ০ (অফলাইন কোর)',
+  'mode.aiOffPill': {
+    en: 'AI Off · $0 Core',
+    bn: 'AI বন্ধ · $0 কোর',
   },
   'theme.auto': {
     en: 'Auto',
     bn: 'অটো',
   },
   'theme.light': {
-    en: 'Daylight',
+    en: 'Light',
     bn: 'হালকা',
   },
   'theme.dark': {
-    en: 'NOC Dark',
+    en: 'Dark',
     bn: 'ডার্ক',
-  },
-  'module.ledger': {
-    en: 'Ledger & Cash',
-    bn: 'হিসাব ও নগদ',
-  },
-  'module.billing': {
-    en: 'Billing & Expiry',
-    bn: 'বিলিং ও মেয়াদ',
-  },
-  'module.olt': {
-    en: 'OLT Telemetry',
-    bn: 'ওএলটি টেলিমেট্রি',
-  },
-  'module.hotspot': {
-    en: 'Hotspot (300 BDT)',
-    bn: 'হটস্পট (৩০০ টাকা)',
-  },
-  'module.dish': {
-    en: 'Analog Dish',
-    bn: 'অ্যানালগ ডিশ',
-  },
-  'bucket.today': {
-    en: 'Due Today',
-    bn: 'আজ মেয়াদ শেষ',
-  },
-  'bucket.tomorrow': {
-    en: 'Tomorrow',
-    bn: 'আগামীকাল',
-  },
-  'bucket.day2': {
-    en: 'In 2 Days',
-    bn: '২ দিন পর',
-  },
-  'bucket.day3': {
-    en: 'In 3 Days',
-    bn: '৩ দিন পর',
-  },
-  'bucket.day4plus': {
-    en: '4+ Days Safe',
-    bn: '৪+ দিন নিরাপদ',
-  },
-  'approval.inbox': {
-    en: 'Admin Approval Inbox',
-    bn: 'অ্যাডমিন অ্যাপ্রুভাল ইনবক্স',
-  },
-  'approval.approve': {
-    en: 'Approve',
-    bn: 'অনুমোদন করুন',
-  },
-  'approval.reject': {
-    en: 'Reject',
-    bn: 'বাতিল করুন',
-  },
-  'approval.pending': {
-    en: 'Pending Admin Approval',
-    bn: 'অ্যাডমিনের অনুমোদনের অপেক্ষায়',
-  },
-  'field.collectRenewal': {
-    en: 'Collected / Request Renewal',
-    bn: 'টাকা নিয়েছি / নবায়নের অনুরোধ',
-  },
-  'field.readOnlyBanner': {
-    en: 'OLT Hardware Read-Only — Main OLT (FD1304E-B1) writes blocked by Warranty Wall',
-    bn: 'ওএলটি রিড-অনলি — মেইন ওএলটি (FD1304E-B1)-এ অটো-রাইট ওয়ারেন্টি ওয়ালে বন্ধ',
-  },
-  'owner.logVoiceEntry': {
-    en: 'Record Voice / Cash Entry',
-    bn: 'ভয়েস / নগদ হিসাব লিখুন',
   },
   'ledger.business': {
     en: 'Business',
@@ -119,11 +85,31 @@ const DICT = {
   },
   'ledger.personal': {
     en: 'Personal',
-    bn: 'ব্যক্তিগত',
+    bn: 'বাসা',
+  },
+  'bucket.today': {
+    en: 'Today',
+    bn: 'আজ',
+  },
+  'bucket.tomorrow': {
+    en: 'Tomorrow',
+    bn: 'কাল',
+  },
+  'bucket.day2': {
+    en: '2d',
+    bn: '২ দিন',
+  },
+  'bucket.day3': {
+    en: '3d',
+    bn: '৩ দিন',
+  },
+  'bucket.day4plus': {
+    en: '4+d',
+    bn: '৪+ দিন',
   },
   'chat.placeholder': {
-    en: 'Message AI, Admin, Owner, or Field Tech…',
-    bn: 'এআই, অ্যাডমিন, মালিক বা ফিল্ড টেককে বার্তা লিখুন…',
+    en: 'Send a quick message…',
+    bn: 'বার্তা লিখুন…',
   },
   'chat.send': {
     en: 'Send',
@@ -131,15 +117,11 @@ const DICT = {
   },
   'chat.zeroTokenFallback': {
     en: 'AI Quota = 0 (Offline Core active). Deterministic status: all dashboards, filters, approvals, and direct team messaging remain 100% operational.',
-    bn: 'এআই কোটা = ০ (অফলাইন কোর চালু)। ড্যাশবোর্ড, ফিল্টার, অনুমোদন ও সরাসরি টিম মেসেজিং শতভাগ সচল রয়েছে।',
+    bn: 'AI কোটা = ০ (অফলাইন কোর চালু)। সব হিসাব, তালিকা, অনুমোদন ও সরাসরি বার্তা সম্পূর্ণ সচল আছে।',
   },
   'action.resetDemo': {
     en: 'Reset Demo',
     bn: 'ডেমো রিসেট',
-  },
-  'currency.bdt': {
-    en: 'BDT',
-    bn: 'টাকা',
   },
 } as const;
 
@@ -147,9 +129,4 @@ export type TranslationKey = keyof typeof DICT;
 
 export function t(key: TranslationKey, lang: Lang): string {
   return DICT[key][lang];
-}
-
-export function formatBdt(amount: number, lang: Lang): string {
-  const formatted = amount.toLocaleString('en-US');
-  return lang === 'bn' ? `৳${formatted}` : `${formatted} BDT`;
 }
