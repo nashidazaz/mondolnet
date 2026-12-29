@@ -334,7 +334,7 @@ export function OwnerVoiceLogCard() {
               <button
                 type="submit"
                 disabled={!amount.trim() || !note.trim()}
-                className="flex min-h-12 w-full items-center justify-center rounded-full bg-[#9fe870] px-6 text-base font-semibold text-[#0e0f0c] transition-colors duration-150 hover:bg-[#8de05b] disabled:opacity-40 dark:bg-[#5e6ad2] dark:text-white dark:hover:bg-[#828fff]"
+                className="flex min-h-12 w-full items-center justify-center rounded-full bg-[#9fe870] px-6 text-base font-semibold text-[#0e0f0c] transition-colors duration-150 hover:bg-[#8de05b] disabled:bg-[#dce1d9] disabled:text-[#454745] dark:bg-[#5e6ad2] dark:text-white dark:hover:bg-[#828fff] dark:disabled:bg-[#18191a] dark:disabled:text-[#62666d]"
               >
                 {isBn ? 'পাঠান' : 'Submit'}
               </button>

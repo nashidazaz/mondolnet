@@ -11,7 +11,7 @@ export function formatBdt(amount: number, lang: Lang): string {
   if (lang === 'bn') {
     return `৳${toBnDigits(formatted)}`;
   }
-  return `৳${formatted}`;
+  return `${formatted} BDT`;
 }
 
 export function formatSignedBdt(amount: number, type: 'income' | 'expense', lang: Lang): string {

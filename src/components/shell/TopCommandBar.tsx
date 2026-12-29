@@ -69,7 +69,7 @@ export function TopCommandBar() {
                 ? isBn
                   ? 'ফিল্ড'
                   : 'Field'
-                : 'Admin';
+                : isBn ? 'অ্যাডমিন' : 'Admin';
             return (
               <button
                 key={role}
@@ -79,7 +79,7 @@ export function TopCommandBar() {
                 className={`relative flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-150 sm:px-3.5 sm:text-[13px] ${
                   active
                     ? 'bg-[#ffffff] text-[#0e0f0c] shadow-xs dark:bg-[#23252a] dark:text-[#f7f8f8]'
-                    : 'text-[#454745] hover:text-[#0e0f0c] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
+                    : 'text-[#2c2e2c] hover:text-[#0e0f0c] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
                 }`}
               >
                 <span>{label}</span>
@@ -151,7 +151,7 @@ export function TopCommandBar() {
                             className={`min-h-8 rounded-lg text-xs font-semibold transition-colors duration-150 ${
                               active
                                 ? 'bg-[#ffffff] text-[#0e0f0c] shadow-xs dark:bg-[#23252a] dark:text-[#f7f8f8]'
-                                : 'text-[#454745] hover:text-[#0e0f0c] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
+                                : 'text-[#2c2e2c] hover:text-[#0e0f0c] dark:text-[#8a8f98] dark:hover:text-[#f7f8f8]'
                             }`}
                           >
                             {t(`theme.${mode}`, state.lang)}
