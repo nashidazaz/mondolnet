@@ -1,0 +1,49 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Daylight Field & Owner Light Mode (field-mobile.md) */
+  --mn-bg: #f8fafc;
+  --mn-surface: #ffffff;
+  --mn-muted: #f1f5fd;
+  --mn-fg: #0f172a;
+  --mn-fg-muted: #475569;
+  --mn-border: #e2e8f0;
+  --mn-primary: #2563eb;
+  --mn-secondary: #0891b2;
+  --mn-accent: #16a34a;
+  --mn-warning: #ea580c;
+  --mn-danger: #dc2626;
+
+  --font-ui: 'Fira Sans', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, sans-serif;
+  --font-field: 'Hind Siliguri', 'Fira Sans', 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dark {
+  /* Dark NOC Operations Console (MASTER.md + admin-console.md) */
+  --mn-bg: #0f172a;
+  --mn-surface: #1b2336;
+  --mn-muted: #272f42;
+  --mn-fg: #f8fafc;
+  --mn-fg-muted: #94a3b8;
+  --mn-border: #334155;
+  --mn-primary: #3b82f6;
+  --mn-secondary: #0891b2;
+  --mn-accent: #22c55e;
+  --mn-warning: #f59e0b;
+  --mn-danger: #ef4444;
+}
+
+body {
+  margin: 0;
+  background-color: var(--mn-bg);
+  color: var(--mn-fg);
+  font-family: var(--font-ui);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
