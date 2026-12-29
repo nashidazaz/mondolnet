@@ -1,21 +1,49 @@
 import { useAppStore } from '../../store/AppStore';
-import { t } from '../../i18n/translations';
+import { ROLE_PERSONAS } from '../../data/syntheticSeed';
+import { OwnerVoiceLogCard } from './OwnerVoiceLogCard';
+import { OwnerPendingQueue } from './OwnerPendingQueue';
+import { OwnerFinanceDashboard } from './OwnerFinanceDashboard';
 
-/**
- * Step 2 Owner: Builder B (`src/views/owner/**`)
- * Minimal placeholder stub for Step 1 pipeline verification.
- */
 export function OwnerView() {
-  const { state } = useAppStore();
+  const { state, submitOwnerEntry } = useAppStore();
+  const isBn = state.lang === 'bn';
+  const owner = ROLE_PERSONAS.owner;
 
   return (
-    <section className="rounded-xl border border-[var(--mn-border)] bg-[var(--mn-surface)] p-5">
-      <h2 className="text-base font-semibold">
-        {t('role.owner', state.lang)} — {t('owner.logVoiceEntry', state.lang)}
-      </h2>
-      <p className="mt-2 text-sm text-[var(--mn-fg-muted)]">
-        Step 1 smoke-test stub (Builder B will implement voice-first Owner mobile view in Step 2).
-      </p>
-    </section>
+    <div
+      className="space-y-6"
+      style={{ fontFamily: 'var(--font-field)' }}
+    >
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+            {isBn
+              ? `আসসালামু আলাইকুম, ${owner.nameBn} ভাই`
+              : `Welcome back, ${owner.name}`}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--mn-fg-muted)]">
+            {isBn
+              ? 'সহজ দৈনিক হিসাবখাতা — ব্যবসা ও বাসার খরচ আলাদা রাখুন, অ্যাডমিন অনুমোদন করলে লাইভ হিসাবে যোগ হবে।'
+              : 'Simple daily cashbook — keep ISP business and personal finances separate with Admin approval.'}
+          </p>
+        </div>
+      </header>
+
+      <OwnerVoiceLogCard
+        lang={state.lang}
+        aiMode={state.aiMode}
+        onSubmit={submitOwnerEntry}
+      />
+
+      <OwnerPendingQueue lang={state.lang} approvals={state.approvals} />
+
+      <OwnerFinanceDashboard
+        lang={state.lang}
+        ledger={state.ledger}
+        approvals={state.approvals}
+        hotspotPackages={state.hotspotPackages}
+        dishSummary={state.dishSummary}
+      />
+    </div>
   );
 }
