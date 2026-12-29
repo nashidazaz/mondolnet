@@ -18,7 +18,7 @@ export function AppShell({ children }: AppShellProps) {
       <TopCommandBar />
       <main
         id="main-content"
-        className="mx-auto w-full px-4 pt-6 pb-28 sm:px-6"
+        className="mx-auto w-full px-4 pt-6 pb-32 sm:px-6"
       >
         {children}
       </main>

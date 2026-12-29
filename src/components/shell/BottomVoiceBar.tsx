@@ -172,7 +172,7 @@ export function BottomVoiceBar() {
             type="submit"
             disabled={!draft.trim()}
             aria-label={t('chat.send', state.lang)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9fe870] text-[#0e0f0c] transition-colors duration-150 hover:bg-[#8de05b] disabled:opacity-40 dark:bg-[#5e6ad2] dark:text-white dark:hover:bg-[#828fff]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#9fe870] text-[#0e0f0c] transition-colors duration-150 hover:bg-[#8de05b] disabled:bg-[#dce1d9] disabled:text-[#454745] dark:bg-[#5e6ad2] dark:text-white dark:hover:bg-[#828fff] dark:disabled:bg-[#18191a] dark:disabled:text-[#62666d]"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
           </button>
